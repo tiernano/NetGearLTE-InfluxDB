@@ -12,19 +12,18 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/cache@v3
+    - uses: actions/cache@v6
       with:
         path: ~/.nuget/packages
         key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
         restore-keys: |
           ${{ runner.os }}-nuget-
       
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v7
     - name: Setup .NET Core
-      # Using buildjet/setup-dotnet@v3 instead of actions/setup-dotnet@v2 for specific reasons
-      uses: buildjet/setup-dotnet@v3
+      uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: '8.0.x'
+        dotnet-version: '10.0.x'
     - name: Install dependencies
       run: dotnet restore
     - name: Build
