@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -49,41 +50,33 @@ namespace NetGearLTE
                 {
                     var model = client.GetModel();
 
-                    Log.Logger.Debug($"WANIP: {model.wwan.IP} SMS count: {model.sms.msgCount} Unread: {model.sms.unreadMsgs}");
-                    Log.Logger.Debug($"model.wwan.dataTransferred: {model.wwan.dataTransferred} ");
-                    Log.Logger.Debug($"model.wwan.dataUsage.generic.billingCycleLimit: {model.wwan.dataUsage.generic.billingCycleLimit} ");
-                    Log.Logger.Debug($"model.wwan.dataUsage.generic.dataTransferred: {model.wwan.dataUsage.generic.dataTransferred} ");
-                    Log.Logger.Debug($"model.wwan.dataTransferredTx: {model.wwan.dataTransferredTx} ");
-                    Log.Logger.Debug($"model.wwan.dataTransferredRx: {model.wwan.dataTransferredRx} ");
+                    Log.Logger.Debug($"WANIP: {model.WanIP} SMS count: {model.SmsCount} Unread: {model.SmsUnread}");
+                    Log.Logger.Debug($"total: {model.Total} tx: {model.Tx} rx: {model.Rx}");
+                    Log.Logger.Debug($"billing cycle: {model.DataTransferred} used of {model.BillingCycleLimit}");
 
-                    long tx = long.Parse(model.wwan.dataTransferredTx);
-                    long rx = long.Parse(model.wwan.dataTransferredRx);
-                    long cycleRemander = long.Parse(model.wwan.dataUsage.generic.billingCycleRemainder);
-
-
-                    Metrics.Write("ltedata",
+                    Write("ltedata",
                         new Dictionary<string, object>
                         {
-                        { "tx", tx },
-                        { "rx",  rx},
-                        { "total", model.wwan.dataTransferred },
-                        { "billingCycleLimit",model.wwan.dataUsage.generic.billingCycleLimit },
-                        { "dataTransferred", model.wwan.dataUsage.generic.dataTransferred },
-                        { "billingCycleRemainder", cycleRemander}
+                        { "tx", model.Tx },
+                        { "rx", model.Rx },
+                        { "total", model.Total },
+                        { "billingCycleLimit", model.BillingCycleLimit },
+                        { "dataTransferred", model.DataTransferred },
+                        { "billingCycleRemainder", model.BillingCycleRemainder }
                         });
                     Log.Logger.Debug("Wrote Data Trasfer Data");
 
-                    Metrics.Write("signalStrength",
+                    Write("signalStrength",
                         new Dictionary<string, object>
                         {
-                        { "rssi", model.wwan.signalStrength.rssi },
-                        { "bars", model.wwan.signalStrength.bars },
-                        {"rscp", model.wwan.signalStrength.rscp },
-                        {"ecio", model.wwan.signalStrength.ecio },
-                        {"rsrp", model.wwan.signalStrength.rsrp },
-                        {"rsrq", model.wwan.signalStrength.rsrq },
-                        {"sinr", model.wwan.signalStrength.sinr },
-                        {"quality", model.wwanadv.radioQuality }
+                        { "rssi", model.Rssi },
+                        { "bars", model.Bars },
+                        { "rscp", model.Rscp },
+                        { "ecio", model.Ecio },
+                        { "rsrp", model.Rsrp },
+                        { "rsrq", model.Rsrq },
+                        { "sinr", model.Sinr },
+                        { "quality", model.Quality }
                         });
 
                     Log.Logger.Debug("Wrote Signnal info");
@@ -99,6 +92,16 @@ namespace NetGearLTE
 
             }
 
+        }
+
+        // Leaves out anything the modem did not report
+        static void Write(string measurement, Dictionary<string, object> fields)
+        {
+            var reported = fields.Where(f => f.Value != null).ToDictionary(f => f.Key, f => f.Value);
+            if (reported.Count > 0)
+            {
+                Metrics.Write(measurement, reported);
+            }
         }
         
 
